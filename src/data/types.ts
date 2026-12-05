@@ -18,3 +18,15 @@ export interface Prompt {
   /** true = demo content added by the project, not published by a real user */
   sample: boolean;
 }
+
+/** Row of public.profiles (snake_case, as returned by the database). */
+export interface Profile {
+  id: string;
+  username: string;
+  display_name: string;
+  bio: string | null;
+  website: string | null;
+  telegram: string | null;
+  instagram: string | null;
+  created_at: string;
+}

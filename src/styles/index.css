@@ -17,6 +17,7 @@
   --shadow: rgba(0, 0, 0, 0.35);
   --blob-a: rgba(124, 108, 255, 0.45);
   --blob-b: rgba(57, 200, 242, 0.32);
+  --danger: #ff9b9b;
   --blur: 24px;
   color-scheme: dark;
 }
@@ -34,6 +35,7 @@
   --shadow: rgba(40, 60, 110, 0.16);
   --blob-a: rgba(102, 85, 232, 0.28);
   --blob-b: rgba(21, 156, 197, 0.26);
+  --danger: #b3261e;
   color-scheme: light;
 }
 @media (max-width: 640px) { :root { --blur: 14px; } }
