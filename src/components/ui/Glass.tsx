@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 
 const cx = (...a: Array<string | false | undefined>) => a.filter(Boolean).join(' ');
 
@@ -28,6 +28,24 @@ export function GlassInput({ className, ...p }: InputHTMLAttributes<HTMLInputEle
   return (
     <input
       className={cx('glass glass-ctrl w-full min-h-12 px-5 bg-transparent text-main placeholder:text-muted disabled:opacity-70', className)}
+      {...p}
+    />
+  );
+}
+
+export function GlassSelect({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select className={cx('glass glass-ctrl min-h-11 px-4 bg-transparent text-main', className)} {...p} />;
+}
+
+interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  active?: boolean;
+}
+export function Chip({ active, className, ...p }: ChipProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={!!active}
+      className={cx('glass glass-ctrl shrink-0 min-h-10 px-4 text-sm text-main', active && 'btn-primary', className)}
       {...p}
     />
   );

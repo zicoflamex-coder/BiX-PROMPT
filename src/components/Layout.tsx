@@ -1,12 +1,25 @@
-import { Link, Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import { useApp } from '../app/AppProvider';
 import { GlassButton, GlassPanel } from './ui/Glass';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+const navClass = ({ isActive }: { isActive: boolean }) =>
+  `inline-flex min-h-10 items-center rounded-full px-6 font-medium ${isActive ? 'btn-primary' : 'text-main'}`;
 
 export default function Layout() {
   const { theme, t, toggleTheme, toggleLang } = useApp();
   return (
     <>
+      <ScrollToTop />
       <div className="aurora" aria-hidden="true" />
       <header className="sticky top-0 z-20 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <GlassPanel className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2.5">
@@ -27,7 +40,13 @@ export default function Layout() {
           </div>
         </GlassPanel>
       </header>
-      <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:pt-14">
+      <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:pt-10">
+        <nav className="mb-8 flex justify-center">
+          <div className="glass glass-ctrl flex gap-1 p-1">
+            <NavLink to="/" end className={navClass}>{t.navHome}</NavLink>
+            <NavLink to="/explore" className={navClass}>{t.navExplore}</NavLink>
+          </div>
+        </nav>
         <Outlet />
       </main>
       <footer className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-sm text-muted">

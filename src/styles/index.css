@@ -8,7 +8,7 @@
   --bg-2: #0d1728;
   --glass-bg: rgba(255, 255, 255, 0.08);
   --glass-border: rgba(255, 255, 255, 0.18);
-  --glass-hi: rgba(255, 255, 255, 0.35);
+  --glass-hi: rgba(255, 255, 255, 0.5);
   --solid: #121c2f;
   --accent: #7c6cff;
   --accent-2: #39c8f2;
@@ -30,7 +30,7 @@
   --accent: #6655e8;
   --accent-2: #159cc5;
   --text-main: #172033;
-  --text-muted: #66738a;
+  --text-muted: #4a5772;
   --shadow: rgba(40, 60, 110, 0.16);
   --blob-a: rgba(102, 85, 232, 0.28);
   --blob-b: rgba(21, 156, 197, 0.26);
@@ -72,13 +72,14 @@ body {
 /* specular highlight on the top edge */
 .glass::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 42%);
+  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 42%);
 }
 .glass-panel { border-radius: 28px; }
 .glass-card  { border-radius: 22px; --blur: 16px; }
 .glass-ctrl  { border-radius: 9999px; --blur: 10px; }
 /* long-form text: calmer, more opaque surface */
-.glass-read  { background: color-mix(in srgb, var(--solid) 82%, transparent); }
+.glass-read  { background: var(--solid); background: color-mix(in srgb, var(--solid) 82%, transparent); }
+select option { background: var(--solid); color: var(--text-main); }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
