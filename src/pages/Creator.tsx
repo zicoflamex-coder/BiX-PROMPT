@@ -3,7 +3,9 @@ import { useParams } from 'react-router-dom';
 import { SearchX } from 'lucide-react';
 import { useApp } from '../app/AppProvider';
 import { useAuth } from '../app/AuthProvider';
+import { useCatalog } from '../app/CatalogProvider';
 import { AuthDisabled } from '../components/AuthShell';
+import PostGrid from '../components/PostGrid';
 import { EmptyState, GlassCard } from '../components/ui/Glass';
 import type { Profile } from '../data/types';
 import { formatDate } from '../lib/format';
@@ -19,6 +21,7 @@ export default function Creator() {
   const { username } = useParams();
   const { t, lang } = useApp();
   const { enabled } = useAuth();
+  const catalog = useCatalog();
   const [state, setState] = useState<State>({ status: 'loading' });
 
   useEffect(() => {
@@ -58,10 +61,11 @@ export default function Creator() {
   const website = safeUrl(p.website);
   const telegram = safeHandle(p.telegram);
   const instagram = safeHandle(p.instagram);
+  const posts = catalog.prompts.filter((x) => x.userId === p.id);
   const linkClass = 'glass glass-ctrl inline-flex min-h-10 items-center px-4 text-sm';
 
   return (
-    <div className="mx-auto max-w-xl space-y-5">
+    <div className="mx-auto max-w-md space-y-5">
       <GlassCard className="space-y-4 p-6">
         <div className="flex items-center gap-4">
           <span
@@ -82,8 +86,16 @@ export default function Creator() {
           {telegram && <li><a className={linkClass} href={`https://t.me/${telegram}`} target="_blank" rel="noopener noreferrer">{t.telegram}</a></li>}
           {instagram && <li><a className={linkClass} href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener noreferrer">{t.instagram}</a></li>}
         </ul>
-        <p className="text-sm text-muted">{t.memberSince}: {formatDate(p.created_at.slice(0, 10), lang)}</p>
+        <p className="text-sm text-muted">
+          {new Intl.NumberFormat('fa-IR').format(posts.length)} {t.postsLabel} · {t.memberSince}: {formatDate(p.created_at.slice(0, 10), lang)}
+        </p>
       </GlassCard>
+      {posts.length > 0 && (
+        <section aria-labelledby="posts">
+          <h2 id="posts" className="mb-3 text-xl font-bold">{t.postsOf}</h2>
+          <PostGrid prompts={posts} />
+        </section>
+      )}
     </div>
   );
 }

@@ -2,17 +2,21 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useApp } from '../app/AppProvider';
-import PromptCard from '../components/PromptCard';
+import { useAuth } from '../app/AuthProvider';
+import { useCatalog } from '../app/CatalogProvider';
+import CatalogGate from '../components/CatalogGate';
+import PromptCard, { gridClass } from '../components/PromptCard';
 import SampleNotice from '../components/SampleNotice';
-import { GlassButton, GlassInput } from '../components/ui/Glass';
-import { CATEGORIES, PROMPTS } from '../data/prompts';
+import { EmptyState, GlassButton, GlassInput } from '../components/ui/Glass';
 import { sortPrompts } from '../lib/query';
 
-export default function Home() {
+function HomeBody() {
   const { t, lang } = useApp();
+  const auth = useAuth();
+  const { prompts, categories } = useCatalog();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
-  const latest = useMemo(() => sortPrompts(PROMPTS, 'newest').slice(0, 6), []);
+  const latest = useMemo(() => sortPrompts(prompts, 'newest').slice(0, 8), [prompts]);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -44,7 +48,7 @@ export default function Home() {
       <section aria-labelledby="cats">
         <h2 id="cats" className="mb-4 text-xl font-bold">{t.categories}</h2>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <li key={c.id}>
               <Link to={`/explore?cat=${c.id}`} className="glass glass-card block px-4 py-5 text-center font-medium">
                 {c[lang]}
@@ -57,14 +61,31 @@ export default function Home() {
       <section aria-labelledby="latest">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="latest" className="text-xl font-bold">{t.latest}</h2>
-          <Link to="/explore" className="font-medium text-accent2">{t.viewAll}</Link>
+          {latest.length > 0 && <Link to="/explore" className="font-medium text-accent2">{t.viewAll}</Link>}
         </div>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {latest.map((p) => (
-            <li key={p.id}><PromptCard prompt={p} /></li>
-          ))}
-        </ul>
+        {latest.length === 0 ? (
+          <div className="space-y-4 text-center">
+            <EmptyState title={t.catalogEmptyTitle} text={t.catalogEmptyText} />
+            {auth.enabled && (
+              <Link to={auth.user ? '/new' : '/login'} className="btn btn-primary glass glass-ctrl">{t.firstPost}</Link>
+            )}
+          </div>
+        ) : (
+          <ul className={gridClass(latest)}>
+            {latest.map((p) => (
+              <li key={p.id}><PromptCard prompt={p} /></li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <CatalogGate>
+      <HomeBody />
+    </CatalogGate>
   );
 }

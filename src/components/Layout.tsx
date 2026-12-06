@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import { useApp } from '../app/AppProvider';
 import { useAuth } from '../app/AuthProvider';
+import BottomNav from './BottomNav';
 import { GlassButton, GlassPanel } from './ui/Glass';
 
 function ScrollToTop() {
@@ -23,12 +24,8 @@ function RecoveryRedirect() {
   return null;
 }
 
-const navClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-10 items-center rounded-full px-6 font-medium ${isActive ? 'btn-primary' : 'text-main'}`;
-
 export default function Layout() {
   const { theme, t, toggleTheme, toggleLang } = useApp();
-  const auth = useAuth();
   return (
     <>
       <ScrollToTop />
@@ -53,23 +50,11 @@ export default function Layout() {
           </div>
         </GlassPanel>
       </header>
-      <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:pt-10">
-        <nav className="mb-8 flex justify-center">
-          <div className="glass glass-ctrl flex gap-1 p-1">
-            <NavLink to="/" end className={navClass}>{t.navHome}</NavLink>
-            <NavLink to="/explore" className={navClass}>{t.navExplore}</NavLink>
-            {auth.enabled && (
-              <NavLink to={auth.user ? '/account' : '/login'} className={navClass}>
-                {auth.user ? t.navAccount : t.navLogin}
-              </NavLink>
-            )}
-          </div>
-        </nav>
+      <main className="mx-auto max-w-5xl px-4 pb-36 pt-6 sm:pt-10">
         <Outlet />
+        <footer className="mt-16 text-center text-sm text-muted">{t.footer}</footer>
       </main>
-      <footer className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-sm text-muted">
-        {t.footer}
-      </footer>
+      <BottomNav />
     </>
   );
 }

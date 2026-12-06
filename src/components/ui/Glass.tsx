@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
 const cx = (...a: Array<string | false | undefined>) => a.filter(Boolean).join(' ');
 
@@ -35,6 +35,15 @@ export function GlassInput({ className, ...p }: InputHTMLAttributes<HTMLInputEle
 
 export function GlassSelect({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select className={cx('glass glass-ctrl min-h-11 px-4 bg-transparent text-main', className)} {...p} />;
+}
+
+export function GlassTextarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      className={cx('glass w-full rounded-[22px] bg-transparent p-4 leading-8 text-main placeholder:text-muted', className)}
+      {...p}
+    />
+  );
 }
 
 interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {

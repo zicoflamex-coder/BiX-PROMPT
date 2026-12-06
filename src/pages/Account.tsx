@@ -2,9 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useApp } from '../app/AppProvider';
 import { useAuth } from '../app/AuthProvider';
+import { useCatalog } from '../app/CatalogProvider';
 import { AuthDisabled } from '../components/AuthShell';
 import { Field, FormMessage } from '../components/Field';
-import { GlassButton, GlassCard } from '../components/ui/Glass';
+import PostGrid from '../components/PostGrid';
+import { EmptyState, GlassButton, GlassCard } from '../components/ui/Glass';
 import type { Profile } from '../data/types';
 import { fieldErrors, profileSchema, validate } from '../lib/validation';
 
@@ -58,26 +60,64 @@ function ProfileForm({ profile }: { profile: Profile }) {
 export default function Account() {
   const { t } = useApp();
   const auth = useAuth();
+  const catalog = useCatalog();
+  const [editing, setEditing] = useState(false);
 
   if (!auth.enabled) return <AuthDisabled />;
   if (auth.loading) return <p className="text-center text-muted">{t.loading}</p>;
   if (!auth.user) return <Navigate to="/login" replace />;
 
+  const profile = auth.profile;
+  const mine = catalog.prompts.filter((p) => p.userId === auth.user?.id);
+
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="text-3xl font-bold">{t.accountTitle}</h1>
-      <GlassCard className="space-y-5 p-6">
-        <p className="text-sm text-muted" dir="ltr">{auth.user.email}</p>
-        {auth.profile ? (
-          <>
-            <ProfileForm key={auth.profile.id} profile={auth.profile} />
-            <Link to={`/u/${auth.profile.username}`} className="block text-sm text-accent2">{t.publicProfile}</Link>
-          </>
-        ) : (
-          <p className="text-muted">{t.loading}</p>
-        )}
-        <GlassButton className="w-full" onClick={() => void auth.signOut()}>{t.logout}</GlassButton>
-      </GlassCard>
+      <h1 className="sr-only">{t.accountTitle}</h1>
+      {profile ? (
+        <>
+          <section className="space-y-3 text-center">
+            <span
+              className="mx-auto grid size-24 place-items-center rounded-full text-4xl font-bold text-white"
+              style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}
+              aria-hidden="true"
+            >
+              {Array.from(profile.display_name)[0]}
+            </span>
+            <div>
+              <p className="text-2xl font-bold">{profile.display_name}</p>
+              <p className="text-muted" dir="ltr">@{profile.username}</p>
+            </div>
+            {profile.bio && <p className="whitespace-pre-wrap leading-8">{profile.bio}</p>}
+            <p className="text-sm text-muted">
+              <span className="text-xl font-bold text-main">{new Intl.NumberFormat('fa-IR').format(mine.length)}</span> {t.postsLabel}
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link to="/new" className="btn btn-primary glass glass-ctrl">{t.firstPost}</Link>
+              <GlassButton onClick={() => setEditing((v) => !v)} aria-expanded={editing}>{t.editProfile}</GlassButton>
+              <Link to={`/u/${profile.username}`} className="btn glass glass-ctrl">{t.publicProfile}</Link>
+            </div>
+          </section>
+
+          {editing && (
+            <GlassCard className="space-y-5 p-6">
+              <p className="text-sm text-muted" dir="ltr">{auth.user.email}</p>
+              <ProfileForm key={profile.id} profile={profile} />
+            </GlassCard>
+          )}
+
+          <section aria-labelledby="mine">
+            <h2 id="mine" className="mb-3 text-xl font-bold">{t.myPosts}</h2>
+            {mine.length === 0 ? (
+              <EmptyState title={t.noPostsTitle} text={t.noPostsText} />
+            ) : (
+              <PostGrid prompts={mine} />
+            )}
+          </section>
+        </>
+      ) : (
+        <p className="text-center text-muted">{t.loading}</p>
+      )}
+      <GlassButton className="w-full" onClick={() => void auth.signOut()}>{t.logout}</GlassButton>
     </div>
   );
 }

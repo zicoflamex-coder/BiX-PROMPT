@@ -1,0 +1,47 @@
+import type { Prompt } from '../data/types.ts';
+import { parseCaption } from './caption.ts';
+
+interface Author {
+  username: string;
+  display_name: string;
+}
+
+/** A row of public.prompts as returned by the API, with the author embedded. */
+export interface DbPromptRow {
+  id: string;
+  user_id: string;
+  caption: string | null;
+  body: string;
+  model: string;
+  category_id: string;
+  tags: string[] | null;
+  image_path: string;
+  image_width: number | null;
+  image_height: number | null;
+  created_at: string;
+  profiles?: Author | Author[] | null;
+}
+
+export function rowToPrompt(row: DbPromptRow, imageUrl: (path: string) => string): Prompt {
+  const author = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+  const caption = row.caption ?? '';
+  return {
+    id: row.id,
+    userId: row.user_id,
+    title: parseCaption(caption).text,
+    description: '',
+    body: row.body,
+    categoryId: row.category_id,
+    tags: row.tags ?? [],
+    model: row.model,
+    author: author?.display_name ?? '—',
+    authorUsername: author?.username,
+    createdAt: row.created_at,
+    sample: false,
+    caption,
+    imagePath: row.image_path,
+    imageUrl: imageUrl(row.image_path),
+    imageWidth: row.image_width ?? undefined,
+    imageHeight: row.image_height ?? undefined,
+  };
+}

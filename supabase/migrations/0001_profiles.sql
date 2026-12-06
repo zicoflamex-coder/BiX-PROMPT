@@ -82,3 +82,9 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 grant execute on function public.username_available(text) to anon, authenticated;
+
+-- Explicit table privileges, so this works even when the project was created with
+-- "Grant API access to new tables automatically" switched off. Row Level Security
+-- above still decides which rows are visible/editable; only the listed columns can be updated.
+grant select on public.profiles to anon, authenticated;
+grant update (display_name, username, bio, website, telegram, instagram) on public.profiles to authenticated;

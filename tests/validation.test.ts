@@ -83,3 +83,20 @@ test('authErrorCode', () => {
   assert.equal(authErrorCode(null), 'unknown');
   assert.equal(authErrorCode({ message: 'something else' }), 'unknown');
 });
+
+import { postSchema } from '../src/lib/validation.ts';
+
+test('postSchema', () => {
+  const good = { body: 'x'.repeat(30), caption: '', model: 'Nano Banana', categoryId: 'portrait' };
+  assert.equal(validate(postSchema, good).ok, true);
+  const short = validate(postSchema, { ...good, body: 'x'.repeat(29) });
+  assert.equal(short.ok, false);
+  if (!short.ok) assert.deepEqual(short.errors, { body: 'bodyShort' });
+  assert.equal(validate(postSchema, { ...good, body: 'x'.repeat(4001) }).ok, false);
+  assert.equal(validate(postSchema, { ...good, caption: 'x'.repeat(301) }).ok, false);
+  assert.equal(validate(postSchema, { ...good, caption: 'x'.repeat(300) }).ok, true);
+  assert.equal(validate(postSchema, { ...good, model: '' }).ok, false);
+  assert.equal(validate(postSchema, { ...good, categoryId: '' }).ok, false);
+  const trimmed = validate(postSchema, { ...good, body: '  ' + 'y'.repeat(30) + '  ' });
+  assert.equal(trimmed.ok && trimmed.data.body, 'y'.repeat(30));
+});

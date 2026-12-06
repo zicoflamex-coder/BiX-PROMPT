@@ -17,6 +17,15 @@ export interface Prompt {
   createdAt: string;
   /** true = demo content added by the project, not published by a real user */
   sample: boolean;
+  // Present only on posts loaded from the database:
+  userId?: string;
+  authorUsername?: string;
+  /** Raw caption as typed (hashtags included); `title` is the caption without hashtags. */
+  caption?: string;
+  imagePath?: string;
+  imageUrl?: string;
+  imageWidth?: number;
+  imageHeight?: number;
 }
 
 /** Row of public.profiles (snake_case, as returned by the database). */
@@ -28,5 +37,6 @@ export interface Profile {
   website: string | null;
   telegram: string | null;
   instagram: string | null;
+  role?: string;
   created_at: string;
 }

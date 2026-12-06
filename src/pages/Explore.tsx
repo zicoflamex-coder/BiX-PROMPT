@@ -1,23 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { SearchX } from 'lucide-react';
 import { useApp } from '../app/AppProvider';
-import PromptCard from '../components/PromptCard';
+import { useAuth } from '../app/AuthProvider';
+import { useCatalog } from '../app/CatalogProvider';
+import CatalogGate from '../components/CatalogGate';
+import PromptCard, { gridClass } from '../components/PromptCard';
 import SampleNotice from '../components/SampleNotice';
 import { Chip, EmptyState, GlassButton, GlassInput, GlassSelect } from '../components/ui/Glass';
-import { CATEGORIES, PROMPTS } from '../data/prompts';
 import { buildIndex, facetCounts, filterPrompts, parseSort, type SortKey } from '../lib/query';
 
 const PAGE = 9;
 const MAX_TAGS = 14;
 
-export default function Explore() {
+function ExploreBody() {
   const { t, lang } = useApp();
+  const auth = useAuth();
+  const { prompts: PROMPTS, categories: CATEGORIES } = useCatalog();
   const [params, setParams] = useSearchParams();
 
-  const index = useMemo(() => buildIndex(PROMPTS, CATEGORIES), []);
-  const tags = useMemo(() => facetCounts(PROMPTS.flatMap((p) => p.tags)).slice(0, MAX_TAGS), []);
-  const models = useMemo(() => facetCounts(PROMPTS.flatMap((p) => (p.model ? [p.model] : []))), []);
+  const index = useMemo(() => buildIndex(PROMPTS, CATEGORIES), [PROMPTS, CATEGORIES]);
+  const tags = useMemo(() => facetCounts(PROMPTS.flatMap((p) => p.tags)).slice(0, MAX_TAGS), [PROMPTS]);
+  const models = useMemo(() => facetCounts(PROMPTS.flatMap((p) => (p.model ? [p.model] : []))), [PROMPTS]);
 
   // Values from the URL are validated, so a hand-edited link can never leave a filter in an impossible state.
   const q = params.get('q') ?? '';
@@ -31,7 +35,7 @@ export default function Explore() {
 
   const results = useMemo(
     () => filterPrompts(PROMPTS, index, { q, cat, tag, model, sort }),
-    [index, q, cat, tag, model, sort],
+    [PROMPTS, index, q, cat, tag, model, sort],
   );
 
   const [limit, setLimit] = useState(PAGE);
@@ -107,11 +111,18 @@ export default function Explore() {
         )}
       </div>
 
-      {results.length === 0 ? (
+      {PROMPTS.length === 0 ? (
+        <div className="space-y-4 text-center">
+          <EmptyState title={t.catalogEmptyTitle} text={t.catalogEmptyText} />
+          {auth.enabled && (
+            <Link to={auth.user ? '/new' : '/login'} className="btn btn-primary glass glass-ctrl">{t.firstPost}</Link>
+          )}
+        </div>
+      ) : results.length === 0 ? (
         <EmptyState title={t.noResultsTitle} text={t.noResultsText} icon={<SearchX size={28} />} />
       ) : (
         <>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className={gridClass(shown)}>
             {shown.map((p) => (
               <li key={p.id}><PromptCard prompt={p} /></li>
             ))}
@@ -124,5 +135,13 @@ export default function Explore() {
         </>
       )}
     </div>
+  );
+}
+
+export default function Explore() {
+  return (
+    <CatalogGate>
+      <ExploreBody />
+    </CatalogGate>
   );
 }

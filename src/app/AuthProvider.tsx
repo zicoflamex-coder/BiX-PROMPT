@@ -20,6 +20,7 @@ interface Ctx {
   user: User | null;
   profile: Profile | null;
   recovery: boolean;
+  isAdmin: boolean;
   signUp: (email: string, password: string, username: string, displayName: string) => Promise<{ error: string | null; needsConfirm: boolean }>;
   signIn: (email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
@@ -143,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ enabled: isConfigured, loading, user, profile, recovery, signUp, signIn, signOut, sendReset, setNewPassword, saveProfile }}>
+    <AuthContext.Provider value={{ enabled: isConfigured, loading, user, profile, recovery, isAdmin: profile?.role === 'admin', signUp, signIn, signOut, sendReset, setNewPassword, saveProfile }}>
       {children}
     </AuthContext.Provider>
   );

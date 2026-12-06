@@ -2,11 +2,14 @@ import { z } from 'zod';
 
 export type ErrorCode =
   | 'required' | 'emailInvalid' | 'passwordShort' | 'passwordLong'
-  | 'usernameInvalid' | 'nameTooLong' | 'bioTooLong' | 'urlInvalid' | 'handleInvalid';
+  | 'usernameInvalid' | 'nameTooLong' | 'bioTooLong' | 'urlInvalid' | 'handleInvalid'
+  | 'bodyShort' | 'bodyLong' | 'captionLong' | 'modelInvalid'
+  | 'imageRequired' | 'imageType' | 'imageSize';
 
 const CODES = new Set<string>([
   'required', 'emailInvalid', 'passwordShort', 'passwordLong',
   'usernameInvalid', 'nameTooLong', 'bioTooLong', 'urlInvalid', 'handleInvalid',
+  'bodyShort', 'bodyLong', 'captionLong', 'modelInvalid', 'imageRequired', 'imageType', 'imageSize',
 ]);
 
 const USERNAME = /^[a-z0-9_]{3,20}$/;
@@ -36,6 +39,13 @@ export const profileSchema = z.object({
   website: optionalUrl,
   telegram: optionalHandle,
   instagram: optionalHandle,
+});
+
+export const postSchema = z.object({
+  body: z.string().trim().min(30, 'bodyShort').max(4000, 'bodyLong'),
+  caption: z.string().trim().max(300, 'captionLong'),
+  model: z.string().trim().min(1, 'modelInvalid').max(40, 'modelInvalid'),
+  categoryId: z.string().min(1, 'required'),
 });
 
 export type Validation<S extends z.ZodTypeAny> =

@@ -23,7 +23,7 @@ export function buildIndex(prompts: Prompt[], categories: Category[]): Map<strin
     const c = byId.get(p.categoryId);
     index.set(
       p.id,
-      normalizeFa([p.title, p.description, p.body, p.author, c?.fa ?? '', c?.en ?? '', p.model ?? '', ...p.tags].join(' ')),
+      normalizeFa([p.title, p.description, p.body, p.author, p.authorUsername ?? '', c?.fa ?? '', c?.en ?? '', p.model ?? '', ...p.tags].join(' ')),
     );
   }
   return index;

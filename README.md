@@ -21,3 +21,8 @@ Settings ← Pages ← Source: **GitHub Actions**. با هر push روی `main` 
 ۳. در GitHub: Settings ← Secrets and variables ← Actions ← **Variables**: مقدارهای `VITE_SUPABASE_URL` و `VITE_SUPABASE_ANON_KEY` (فقط کلید anon/publishable).
 ۴. در Supabase: Authentication ← URL Configuration: آدرس سایت (`https://<user>.github.io/BiX-PROMPT/`) را در Site URL و Redirect URLs بگذارید.
 بدون این مقدارها، سایت کار می‌کند و بخش حساب کاربری پنهان می‌ماند.
+
+## انتشار پرامپت با تصویر (مرحله ۴b)
+۱. فایل `supabase/migrations/0002_prompts.sql` را (بعد از 0001) در SQL Editor اجرا کنید: جدول دسته‌ها و پرامپت‌ها، فضای ذخیره‌ی تصویر و نقش مدیر.
+۲. برای مدیر شدن (حذف پست‌های دیگران)، در SQL Editor با نام کاربری خودتان اجرا کنید: `update public.profiles set role = 'admin' where username = 'نام-کاربری-شما';`
+۳. تصویرها قبل از آپلود در مرورگر به WebP با حداکثر ۱۶۰۰ پیکسل فشرده می‌شوند. سقف انتشار: ۳۰ پست در ۲۴ ساعت برای هر کاربر.
