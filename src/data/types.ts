@@ -26,6 +26,7 @@ export interface Prompt {
   imageUrl?: string;
   imageWidth?: number;
   imageHeight?: number;
+  likeCount?: number;
 }
 
 /** Row of public.profiles (snake_case, as returned by the database). */

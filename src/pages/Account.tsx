@@ -3,10 +3,11 @@ import { Link, Navigate } from 'react-router-dom';
 import { useApp } from '../app/AppProvider';
 import { useAuth } from '../app/AuthProvider';
 import { useCatalog } from '../app/CatalogProvider';
+import { useEngagement } from '../app/EngagementProvider';
 import { AuthDisabled } from '../components/AuthShell';
 import { Field, FormMessage } from '../components/Field';
 import PostGrid from '../components/PostGrid';
-import { EmptyState, GlassButton, GlassCard } from '../components/ui/Glass';
+import { Chip, EmptyState, GlassButton, GlassCard } from '../components/ui/Glass';
 import type { Profile } from '../data/types';
 import { fieldErrors, profileSchema, validate } from '../lib/validation';
 
@@ -61,7 +62,9 @@ export default function Account() {
   const { t } = useApp();
   const auth = useAuth();
   const catalog = useCatalog();
+  const eng = useEngagement();
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState<'posts' | 'saved'>('posts');
 
   if (!auth.enabled) return <AuthDisabled />;
   if (auth.loading) return <p className="text-center text-muted">{t.loading}</p>;
@@ -69,6 +72,8 @@ export default function Account() {
 
   const profile = auth.profile;
   const mine = catalog.prompts.filter((p) => p.userId === auth.user?.id);
+  const savedPosts = catalog.prompts.filter((p) => eng.saved.has(p.id));
+  const shownPosts = tab === 'posts' ? mine : savedPosts;
 
   return (
     <div className="mx-auto max-w-md space-y-6">
@@ -107,11 +112,19 @@ export default function Account() {
           )}
 
           <section aria-labelledby="mine">
-            <h2 id="mine" className="mb-3 text-xl font-bold">{t.myPosts}</h2>
-            {mine.length === 0 ? (
-              <EmptyState title={t.noPostsTitle} text={t.noPostsText} />
+            <h2 id="mine" className="sr-only">{t.myPosts}</h2>
+            <div className="mb-3 flex gap-2" role="group" aria-label={t.myPosts}>
+              <Chip active={tab === 'posts'} onClick={() => setTab('posts')}>{t.postsOf}</Chip>
+              <Chip active={tab === 'saved'} onClick={() => setTab('saved')}>{t.savedTab}</Chip>
+            </div>
+            {shownPosts.length === 0 ? (
+              tab === 'posts' ? (
+                <EmptyState title={t.noPostsTitle} text={t.noPostsText} />
+              ) : (
+                <EmptyState title={t.noSavedTitle} text={t.noSavedText} />
+              )
             ) : (
-              <PostGrid prompts={mine} />
+              <PostGrid prompts={shownPosts} />
             )}
           </section>
         </>

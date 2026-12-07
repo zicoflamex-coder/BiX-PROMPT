@@ -28,7 +28,7 @@ export async function loadCatalog(): Promise<{ categories: Category[]; prompts: 
     client.from('categories').select('id, name_fa, name_en').order('sort_order', { ascending: true }),
     client
       .from('prompts')
-      .select('id, user_id, caption, body, model, category_id, tags, image_path, image_width, image_height, created_at, profiles(username, display_name)')
+      .select('id, user_id, caption, body, model, category_id, tags, image_path, image_width, image_height, like_count, created_at, profiles(username, display_name)')
       .order('created_at', { ascending: false })
       .limit(PAGE_LIMIT),
   ]);

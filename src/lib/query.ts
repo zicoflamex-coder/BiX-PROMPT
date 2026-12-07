@@ -1,8 +1,8 @@
 import type { Category, Prompt } from '../data/types.ts';
 import { normalizeFa, searchTerms } from './normalize.ts';
 
-export type SortKey = 'newest' | 'oldest' | 'title';
-export const SORT_KEYS: readonly SortKey[] = ['newest', 'oldest', 'title'];
+export type SortKey = 'newest' | 'oldest' | 'title' | 'popular';
+export const SORT_KEYS: readonly SortKey[] = ['newest', 'oldest', 'title', 'popular'];
 
 export interface Filters {
   q: string;
@@ -32,6 +32,9 @@ export function buildIndex(prompts: Prompt[], categories: Category[]): Map<strin
 export function sortPrompts(list: Prompt[], sort: SortKey): Prompt[] {
   const copy = [...list];
   if (sort === 'title') return copy.sort((a, b) => a.title.localeCompare(b.title, 'fa'));
+  if (sort === 'popular') {
+    return copy.sort((a, b) => (b.likeCount ?? 0) - (a.likeCount ?? 0) || (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+  }
   const dir = sort === 'oldest' ? 1 : -1;
   return copy.sort((a, b) => (a.createdAt < b.createdAt ? -dir : a.createdAt > b.createdAt ? dir : 0));
 }

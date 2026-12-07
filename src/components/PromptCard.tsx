@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useApp } from '../app/AppProvider';
 import { useCatalog } from '../app/CatalogProvider';
+import { useEngagement } from '../app/EngagementProvider';
 import type { Prompt } from '../data/types';
 
 /** Image posts are shown in a tight 2-column grid; text-only samples need wider cards. */
@@ -9,7 +10,8 @@ export const gridClass = (list: Prompt[]): string =>
 
 export default function PromptCard({ prompt }: { prompt: Prompt }) {
   const { t, lang } = useApp();
-  const { category } = useCatalog();
+  const { category, source } = useCatalog();
+  const likes = useEngagement().likeCount(prompt);
   const cat = category(prompt.categoryId);
 
   if (prompt.imageUrl) {
@@ -29,7 +31,14 @@ export default function PromptCard({ prompt }: { prompt: Prompt }) {
             {prompt.model}
           </span>
         </div>
-        {prompt.title && <p className="line-clamp-2 p-3 text-sm leading-7">{prompt.title}</p>}
+        {(prompt.title || (source === 'live' && likes > 0)) && (
+          <div className="flex items-start justify-between gap-2 p-3 text-sm leading-7">
+            <p className="line-clamp-2 min-w-0">{prompt.title}</p>
+            {source === 'live' && likes > 0 && (
+              <span className="shrink-0 text-muted" aria-label={t.like}>♥ {new Intl.NumberFormat('fa-IR').format(likes)}</span>
+            )}
+          </div>
+        )}
       </Link>
     );
   }

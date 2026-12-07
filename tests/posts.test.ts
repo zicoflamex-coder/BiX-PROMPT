@@ -119,3 +119,36 @@ test('report limit error code', () => {
   assert.equal(authErrorCode({ message: 'daily_report_limit' }), 'report_limit');
   assert.equal(authErrorCode({ message: 'daily_post_limit' }), 'daily_limit');
 });
+
+import { displayCount, toggled } from '../src/lib/engagement.ts';
+import { sortPrompts, parseSort } from '../src/lib/query.ts';
+
+test('toggled adds or removes without mutating the input', () => {
+  const a = new Set(['x']);
+  const added = toggled(a, 'y');
+  assert.deepEqual([...added].sort(), ['x', 'y']);
+  assert.deepEqual([...toggled(added, 'x')], ['y']);
+  assert.deepEqual([...a], ['x']);
+});
+
+test('displayCount never goes below zero', () => {
+  assert.equal(displayCount(5, 1), 6);
+  assert.equal(displayCount(5, -1), 4);
+  assert.equal(displayCount(0, -1), 0);
+  assert.equal(displayCount(undefined, undefined), 0);
+  assert.equal(displayCount(undefined, 2), 2);
+});
+
+test('popular sort: most liked first, ties broken by newest, missing counts treated as 0', () => {
+  const base = { ...rowToPrompt(row, (x) => x) };
+  const mk = (id: string, likeCount: number | undefined, createdAt: string) => ({ ...base, id, likeCount, createdAt });
+  const list = [mk('a', 2, '2026-12-01T00:00:00+00:00'), mk('b', 9, '2026-11-01T00:00:00+00:00'), mk('c', 2, '2026-12-05T00:00:00+00:00'), mk('d', undefined, '2026-12-06T00:00:00+00:00')];
+  assert.deepEqual(sortPrompts(list, 'popular').map((p) => p.id), ['b', 'c', 'a', 'd']);
+  assert.deepEqual(list.map((p) => p.id), ['a', 'b', 'c', 'd']); // input untouched
+  assert.equal(parseSort('popular'), 'popular');
+});
+
+test('rowToPrompt carries the like counter', () => {
+  assert.equal(rowToPrompt({ ...row, like_count: 7 }, (x) => x).likeCount, 7);
+  assert.equal(rowToPrompt(row, (x) => x).likeCount, 0);
+});

@@ -18,6 +18,7 @@ export interface DbPromptRow {
   image_path: string;
   image_width: number | null;
   image_height: number | null;
+  like_count?: number | null;
   created_at: string;
   profiles?: Author | Author[] | null;
 }
@@ -43,6 +44,7 @@ export function rowToPrompt(row: DbPromptRow, imageUrl: (path: string) => string
     imageUrl: imageUrl(row.image_path),
     imageWidth: row.image_width ?? undefined,
     imageHeight: row.image_height ?? undefined,
+    likeCount: row.like_count ?? 0,
   };
 }
 

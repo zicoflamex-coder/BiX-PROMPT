@@ -8,6 +8,7 @@ import { CopyButton, ShareButton } from '../components/Actions';
 import CatalogGate from '../components/CatalogGate';
 import { FormMessage } from '../components/Field';
 import PromptCard, { gridClass } from '../components/PromptCard';
+import LikeSaveBar from '../components/LikeSaveBar';
 import ReportPanel from '../components/ReportPanel';
 import SampleNotice from '../components/SampleNotice';
 import { GlassButton, GlassCard } from '../components/ui/Glass';
@@ -124,6 +125,9 @@ function DetailBody() {
         <GlassCard className="glass-read p-5">
           <p dir="auto" className="whitespace-pre-wrap break-words leading-9">{prompt.body}</p>
         </GlassCard>
+        <div className="mt-4">
+          <LikeSaveBar prompt={prompt} />
+        </div>
         <div className="mt-4 flex flex-wrap gap-3">
           <CopyButton text={prompt.body} />
           <ShareButton title={prompt.title || prompt.model || ''} />

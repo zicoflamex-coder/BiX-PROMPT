@@ -16,7 +16,7 @@ const MAX_TAGS = 14;
 function ExploreBody() {
   const { t, lang } = useApp();
   const auth = useAuth();
-  const { prompts: PROMPTS, categories: CATEGORIES } = useCatalog();
+  const { prompts: PROMPTS, categories: CATEGORIES, source } = useCatalog();
   const [params, setParams] = useSearchParams();
 
   const index = useMemo(() => buildIndex(PROMPTS, CATEGORIES), [PROMPTS, CATEGORIES]);
@@ -55,6 +55,7 @@ function ExploreBody() {
     ['newest', t.sortNewest],
     ['oldest', t.sortOldest],
     ['title', t.sortTitle],
+    ...(source === 'live' ? ([['popular', t.sortPopular]] as Array<[SortKey, string]>) : []),
   ];
   const shown = results.slice(0, limit);
 
