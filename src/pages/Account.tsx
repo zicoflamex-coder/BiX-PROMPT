@@ -92,9 +92,10 @@ export default function Account() {
               <span className="text-xl font-bold text-main">{new Intl.NumberFormat('fa-IR').format(mine.length)}</span> {t.postsLabel}
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <Link to="/new" className="btn btn-primary glass glass-ctrl">{t.firstPost}</Link>
+              <Link to="/new" className="btn btn-primary glass glass-ctrl">{mine.length === 0 ? t.firstPost : t.newPostBtn}</Link>
               <GlassButton onClick={() => setEditing((v) => !v)} aria-expanded={editing}>{t.editProfile}</GlassButton>
               <Link to={`/u/${profile.username}`} className="btn glass glass-ctrl">{t.publicProfile}</Link>
+              {auth.isAdmin && <Link to="/admin" className="btn glass glass-ctrl">{t.adminLink}</Link>}
             </div>
           </section>
 

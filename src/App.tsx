@@ -1,6 +1,7 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import Account from './pages/Account';
+import Admin from './pages/Admin';
 import Creator from './pages/Creator';
 import EditPost from './pages/EditPost';
 import Explore from './pages/Explore';
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="forgot" element={<Forgot />} />
           <Route path="reset-password" element={<ResetPassword />} />
           <Route path="account" element={<Account />} />
+          <Route path="admin" element={<Admin />} />
           <Route path="u/:username" element={<Creator />} />
           <Route path="*" element={<NotFound />} />
         </Route>

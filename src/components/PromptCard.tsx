@@ -25,7 +25,7 @@ export default function PromptCard({ prompt }: { prompt: Prompt }) {
             height={prompt.imageHeight}
             className="aspect-[4/5] w-full object-cover"
           />
-          <span className="absolute end-2 top-2 rounded-full bg-black/55 px-3 py-1 text-xs font-medium text-white" dir="ltr">
+          <span className="absolute end-2 top-2 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm" dir="ltr">
             {prompt.model}
           </span>
         </div>

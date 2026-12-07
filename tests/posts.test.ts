@@ -105,3 +105,17 @@ test('model list has unique, short entries', () => {
   assert.equal(new Set(MODELS).size, MODELS.length);
   assert.ok(MODELS.every((m) => m.length >= 1 && m.length <= 40));
 });
+
+import { rowToReport } from '../src/lib/rows.ts';
+
+test('rowToReport maps a report row', () => {
+  const r = rowToReport({ id: 'r1', prompt_id: 'p1', reason: 'spam', details: null, status: 'open', created_at: '2026-12-07T01:00:00+00:00', profiles: { username: 'ali' } });
+  assert.deepEqual(r, { id: 'r1', promptId: 'p1', reporter: 'ali', reason: 'spam', details: '', status: 'open', createdAt: '2026-12-07T01:00:00+00:00' });
+  assert.equal(rowToReport({ id: 'r', prompt_id: 'p', reason: 'x', details: 'd', status: 'weird', created_at: 't', profiles: [{ username: 'z' }] }).status, 'open');
+  assert.equal(rowToReport({ id: 'r', prompt_id: 'p', reason: 'x', details: 'd', status: 'resolved', created_at: 't', profiles: null }).reporter, '—');
+});
+
+test('report limit error code', () => {
+  assert.equal(authErrorCode({ message: 'daily_report_limit' }), 'report_limit');
+  assert.equal(authErrorCode({ message: 'daily_post_limit' }), 'daily_limit');
+});

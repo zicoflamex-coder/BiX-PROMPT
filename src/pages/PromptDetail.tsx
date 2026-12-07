@@ -8,6 +8,7 @@ import { CopyButton, ShareButton } from '../components/Actions';
 import CatalogGate from '../components/CatalogGate';
 import { FormMessage } from '../components/Field';
 import PromptCard, { gridClass } from '../components/PromptCard';
+import ReportPanel from '../components/ReportPanel';
 import SampleNotice from '../components/SampleNotice';
 import { GlassButton, GlassCard } from '../components/ui/Glass';
 import { formatDate } from '../lib/format';
@@ -149,6 +150,9 @@ function DetailBody() {
           </GlassCard>
         )}
         {error && <div className="mt-3"><FormMessage kind="error">{error}</FormMessage></div>}
+        <div className="mt-4">
+          <ReportPanel promptId={prompt.id} ownerId={prompt.userId} />
+        </div>
       </section>
 
       {related.length > 0 && (

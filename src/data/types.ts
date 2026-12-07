@@ -40,3 +40,16 @@ export interface Profile {
   role?: string;
   created_at: string;
 }
+
+export type ReportStatus = 'open' | 'resolved' | 'dismissed';
+
+export interface Report {
+  id: string;
+  promptId: string;
+  /** username of the person who filed it */
+  reporter: string;
+  reason: string;
+  details: string;
+  status: ReportStatus;
+  createdAt: string;
+}

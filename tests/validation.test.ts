@@ -100,3 +100,16 @@ test('postSchema', () => {
   const trimmed = validate(postSchema, { ...good, body: '  ' + 'y'.repeat(30) + '  ' });
   assert.equal(trimmed.ok && trimmed.data.body, 'y'.repeat(30));
 });
+
+import { reportSchema } from '../src/lib/validation.ts';
+import { REPORT_REASONS } from '../src/data/reports.ts';
+
+test('reportSchema', () => {
+  for (const reason of REPORT_REASONS) assert.equal(validate(reportSchema, { reason, details: '' }).ok, true, reason);
+  assert.equal(validate(reportSchema, { reason: 'bogus', details: '' }).ok, false);
+  assert.equal(validate(reportSchema, { reason: 'spam', details: 'x'.repeat(501) }).ok, false);
+  assert.equal(validate(reportSchema, { reason: 'spam', details: 'x'.repeat(500) }).ok, true);
+  const bad = validate(reportSchema, { reason: 'bogus', details: 'x'.repeat(501) });
+  assert.equal(bad.ok, false);
+  if (!bad.ok) assert.deepEqual(bad.errors, { reason: 'required', details: 'detailsLong' });
+});

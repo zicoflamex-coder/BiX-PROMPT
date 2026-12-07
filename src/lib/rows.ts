@@ -1,4 +1,4 @@
-import type { Prompt } from '../data/types.ts';
+import type { Prompt, Report, ReportStatus } from '../data/types.ts';
 import { parseCaption } from './caption.ts';
 
 interface Author {
@@ -43,5 +43,30 @@ export function rowToPrompt(row: DbPromptRow, imageUrl: (path: string) => string
     imageUrl: imageUrl(row.image_path),
     imageWidth: row.image_width ?? undefined,
     imageHeight: row.image_height ?? undefined,
+  };
+}
+
+export interface DbReportRow {
+  id: string;
+  prompt_id: string;
+  reason: string;
+  details: string | null;
+  status: string;
+  created_at: string;
+  profiles?: { username: string } | Array<{ username: string }> | null;
+}
+
+const STATUSES: readonly string[] = ['open', 'resolved', 'dismissed'];
+
+export function rowToReport(row: DbReportRow): Report {
+  const who = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+  return {
+    id: row.id,
+    promptId: row.prompt_id,
+    reporter: who?.username ?? '—',
+    reason: row.reason,
+    details: row.details ?? '',
+    status: (STATUSES.includes(row.status) ? row.status : 'open') as ReportStatus,
+    createdAt: row.created_at,
   };
 }
