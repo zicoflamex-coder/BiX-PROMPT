@@ -19,7 +19,7 @@ export async function loadReports(): Promise<{ reports: Report[] } | { error: st
   if (!supabase) return { error: 'disabled' };
   const { data, error } = await supabase
     .from('reports')
-    .select('id, prompt_id, reason, details, status, created_at, profiles(username)')
+    .select('id, prompt_id, reason, details, status, created_at, profiles!reports_reporter_id_fkey(username)')
     .order('created_at', { ascending: false })
     .limit(200);
   if (error) return { error: authErrorCode(error) };
