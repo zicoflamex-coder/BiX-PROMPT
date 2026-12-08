@@ -1,14 +1,16 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useApp } from '../app/AppProvider';
 import { useAuth } from '../app/AuthProvider';
 import { useCatalog } from '../app/CatalogProvider';
 import { useEngagement } from '../app/EngagementProvider';
 import { AuthDisabled } from '../components/AuthShell';
+import Avatar from '../components/Avatar';
 import { Field, FormMessage } from '../components/Field';
 import PostGrid from '../components/PostGrid';
 import { Chip, EmptyState, GlassButton, GlassCard } from '../components/ui/Glass';
 import type { Profile } from '../data/types';
+import { storedImageUrl } from '../lib/avatar';
 import { fieldErrors, profileSchema, validate } from '../lib/validation';
 
 function ProfileForm({ profile }: { profile: Profile }) {
@@ -65,6 +67,8 @@ export default function Account() {
   const eng = useEngagement();
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<'posts' | 'saved'>('posts');
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState('');
 
   if (!auth.enabled) return <AuthDisabled />;
   if (auth.loading) return <p className="text-center text-muted">{t.loading}</p>;
@@ -81,13 +85,31 @@ export default function Account() {
       {profile ? (
         <>
           <section className="space-y-3 text-center">
-            <span
-              className="mx-auto grid size-24 place-items-center rounded-full text-4xl font-bold text-white"
-              style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}
-              aria-hidden="true"
-            >
-              {Array.from(profile.display_name)[0]}
-            </span>
+            <div className="flex flex-col items-center gap-2">
+              <Avatar name={profile.display_name} url={profile.avatar_path ? storedImageUrl(profile.avatar_path) : null} size={96} />
+              <input
+                id="avatar"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                disabled={avatarBusy}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!f) return;
+                  setAvatarBusy(true);
+                  setAvatarError('');
+                  void auth.changeAvatar(f).then((err) => {
+                    setAvatarBusy(false);
+                    if (err) setAvatarError(t.errors[err] ?? t.authErrors[err] ?? t.authErrors.unknown);
+                  });
+                }}
+              />
+              <label htmlFor="avatar" className="cursor-pointer text-sm font-medium text-accent2">
+                {avatarBusy ? t.avatarBusy : t.changeAvatar}
+              </label>
+              {avatarError && <FormMessage kind="error">{avatarError}</FormMessage>}
+            </div>
             <div>
               <p className="text-2xl font-bold">{profile.display_name}</p>
               <p className="text-muted" dir="ltr">@{profile.username}</p>

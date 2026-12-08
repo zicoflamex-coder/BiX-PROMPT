@@ -27,6 +27,7 @@ export interface Prompt {
   imageWidth?: number;
   imageHeight?: number;
   likeCount?: number;
+  authorAvatarUrl?: string;
 }
 
 /** Row of public.profiles (snake_case, as returned by the database). */
@@ -39,6 +40,7 @@ export interface Profile {
   telegram: string | null;
   instagram: string | null;
   role?: string;
+  avatar_path?: string | null;
   created_at: string;
 }
 

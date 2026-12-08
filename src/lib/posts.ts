@@ -1,12 +1,12 @@
 import type { Category, Prompt } from '../data/types';
 import { authErrorCode } from './authErrors';
+import { BUCKET as CATALOG_BUCKET, loadCatalogWith } from './catalog';
 import { parseCaption } from './caption';
+import { uuid } from './ids';
 import type { CompressedImage } from './image';
-import { rowToPrompt, type DbPromptRow } from './rows';
 import { supabase } from './supabase';
 
-const BUCKET = 'prompt-images';
-const PAGE_LIMIT = 300;
+const BUCKET = CATALOG_BUCKET;
 
 export interface PostInput {
   body: string;
@@ -15,30 +15,10 @@ export interface PostInput {
   categoryId: string;
 }
 
-const uuid = (): string =>
-  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
-
-/** Categories plus the newest posts (with their authors) in one round trip. Throws when either request fails. */
+/** Categories plus the newest posts (with their authors). Throws when either request fails. */
 export async function loadCatalog(): Promise<{ categories: Category[]; prompts: Prompt[] }> {
   if (!supabase) throw new Error('disabled');
-  const client = supabase;
-  const [cats, rows] = await Promise.all([
-    client.from('categories').select('id, name_fa, name_en').order('sort_order', { ascending: true }),
-    client
-      .from('prompts')
-      .select('id, user_id, caption, body, model, category_id, tags, image_path, image_width, image_height, like_count, created_at, profiles!prompts_user_id_fkey(username, display_name)')
-      .order('created_at', { ascending: false })
-      .limit(PAGE_LIMIT),
-  ]);
-  if (cats.error) throw cats.error;
-  if (rows.error) throw rows.error;
-  const publicUrl = (path: string): string => client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-  return {
-    categories: (cats.data ?? []).map((c: { id: string; name_fa: string; name_en: string }) => ({ id: c.id, fa: c.name_fa, en: c.name_en })),
-    prompts: (rows.data ?? []).map((r: DbPromptRow) => rowToPrompt(r, publicUrl)),
-  };
+  return loadCatalogWith(supabase);
 }
 
 const uploadError = (err: { code?: string | null; message?: string | null }): string => {

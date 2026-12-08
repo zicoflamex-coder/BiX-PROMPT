@@ -152,3 +152,76 @@ test('rowToPrompt carries the like counter', () => {
   assert.equal(rowToPrompt({ ...row, like_count: 7 }, (x) => x).likeCount, 7);
   assert.equal(rowToPrompt(row, (x) => x).likeCount, 0);
 });
+
+import { readFileSync } from 'node:fs';
+
+test('regression: the author embed names its relationship (likes/saves make prompts↔profiles ambiguous → HTTP 300)', () => {
+  const src = readFileSync(new URL('../src/lib/catalog.ts', import.meta.url), 'utf8');
+  assert.ok(src.includes('profiles!prompts_user_id_fkey('), 'embed must use the explicit foreign-key hint');
+  assert.ok(!/[ ,]profiles\(/.test(src), 'bare profiles(...) embed would be ambiguous');
+  const rep = readFileSync(new URL('../src/lib/reports.ts', import.meta.url), 'utf8');
+  assert.ok(rep.includes('profiles!reports_reporter_id_fkey('), 'reports embed must use the explicit hint too');
+  // the hint refers to the constraint Postgres names from the inline reference in migration 0002
+  const sql = readFileSync(new URL('../supabase/migrations/0002_prompts.sql', import.meta.url), 'utf8');
+  assert.match(sql, /user_id\s+uuid not null references public\.profiles \(id\)/);
+});
+
+import { loadCatalogWith } from '../src/lib/catalog.ts';
+import { squareCrop } from '../src/lib/image.ts';
+
+test('squareCrop centres the largest square', () => {
+  assert.deepEqual(squareCrop(1000, 600), { sx: 200, sy: 0, size: 600 });
+  assert.deepEqual(squareCrop(600, 1000), { sx: 0, sy: 200, size: 600 });
+  assert.deepEqual(squareCrop(500, 500), { sx: 0, sy: 0, size: 500 });
+  assert.deepEqual(squareCrop(1001, 600), { sx: 200, sy: 0, size: 600 });
+});
+
+// A tiny stand-in for the Supabase client: records the requested columns and returns canned answers.
+function fakeDb(mode: 'ok' | 'noAvatarColumn' | 'broken') {
+  const calls: string[] = [];
+  const dbRow = (avatar: boolean) => ({ ...row, profiles: { username: 'zico', display_name: 'زیکو', ...(avatar ? { avatar_path: 'u1/avatar-1.webp' } : {}) } });
+  const db = {
+    from: (table: string) => ({
+      select: (cols: string) => {
+        calls.push(`${table}|${cols}`);
+        let result: { data: unknown; error: unknown };
+        if (table === 'categories') result = { data: [{ id: 'cyberpunk', name_fa: 'سایبرپانک', name_en: 'Cyberpunk' }], error: null };
+        else if (mode === 'broken') result = { data: null, error: { message: 'boom', code: '500' } };
+        else if (mode === 'noAvatarColumn' && cols.includes('avatar_path')) result = { data: null, error: { message: 'column profiles_1.avatar_path does not exist', code: '42703' } };
+        else result = { data: [dbRow(cols.includes('avatar_path'))], error: null };
+        const q = { order: () => q, limit: () => q, then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => Promise.resolve(result).then(ok, bad) };
+        return q;
+      },
+    }),
+    storage: { from: () => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: 'https://cdn/' + p } }) }) },
+  };
+  return { db, calls };
+}
+
+test('loadCatalogWith: loads posts with author avatars', async () => {
+  const { db, calls } = fakeDb('ok');
+  const c = await loadCatalogWith(db);
+  assert.equal(c.prompts.length, 1);
+  assert.equal(c.prompts[0].authorAvatarUrl, 'https://cdn/u1/avatar-1.webp');
+  assert.equal(c.categories[0].id, 'cyberpunk');
+  assert.ok(calls.some((x) => x.startsWith('prompts|') && x.includes('profiles!prompts_user_id_fkey(username, display_name, avatar_path)')));
+});
+
+test('loadCatalogWith: falls back to no avatars when the column is not there yet', async () => {
+  const { db, calls } = fakeDb('noAvatarColumn');
+  const c = await loadCatalogWith(db);
+  assert.equal(c.prompts.length, 1);
+  assert.equal(c.prompts[0].authorAvatarUrl, undefined);
+  assert.equal(calls.filter((x) => x.startsWith('prompts|')).length, 2, 'one failed try, one retry');
+  assert.ok(!calls[calls.length - 1].includes('avatar_path'));
+});
+
+test('loadCatalogWith: other errors are not swallowed', async () => {
+  await assert.rejects(() => loadCatalogWith(fakeDb('broken').db), (e: { message: string }) => e.message === 'boom');
+});
+
+test('avatar migration constrains the path to the owner folder', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/0005_avatars.sql', import.meta.url), 'utf8');
+  assert.match(sql, /avatar_path like id::text \|\| '\/%'/);
+  assert.match(sql, /grant update \(avatar_path\) on public\.profiles to authenticated/);
+});

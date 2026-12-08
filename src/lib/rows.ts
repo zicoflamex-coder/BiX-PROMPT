@@ -4,6 +4,7 @@ import { parseCaption } from './caption.ts';
 interface Author {
   username: string;
   display_name: string;
+  avatar_path?: string | null;
 }
 
 /** A row of public.prompts as returned by the API, with the author embedded. */
@@ -37,6 +38,7 @@ export function rowToPrompt(row: DbPromptRow, imageUrl: (path: string) => string
     model: row.model,
     author: author?.display_name ?? '—',
     authorUsername: author?.username,
+    authorAvatarUrl: author?.avatar_path ? imageUrl(author.avatar_path) : undefined,
     createdAt: row.created_at,
     sample: false,
     caption,

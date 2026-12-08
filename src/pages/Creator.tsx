@@ -5,9 +5,11 @@ import { useApp } from '../app/AppProvider';
 import { useAuth } from '../app/AuthProvider';
 import { useCatalog } from '../app/CatalogProvider';
 import { AuthDisabled } from '../components/AuthShell';
+import Avatar from '../components/Avatar';
 import PostGrid from '../components/PostGrid';
 import { EmptyState, GlassCard } from '../components/ui/Glass';
 import type { Profile } from '../data/types';
+import { storedImageUrl } from '../lib/avatar';
 import { formatDate } from '../lib/format';
 import { supabase } from '../lib/supabase';
 
@@ -68,13 +70,7 @@ export default function Creator() {
     <div className="mx-auto max-w-md space-y-5">
       <GlassCard className="space-y-4 p-6">
         <div className="flex items-center gap-4">
-          <span
-            className="grid size-16 shrink-0 place-items-center rounded-full text-2xl font-bold text-white"
-            style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}
-            aria-hidden="true"
-          >
-            {Array.from(p.display_name)[0]}
-          </span>
+          <Avatar name={p.display_name} url={p.avatar_path ? storedImageUrl(p.avatar_path) : null} size={64} />
           <div>
             <h1 className="text-2xl font-bold">{p.display_name}</h1>
             <p className="text-muted" dir="ltr">@{p.username}</p>

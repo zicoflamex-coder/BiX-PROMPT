@@ -15,6 +15,8 @@ export interface CatalogData {
 
 interface Ctx extends CatalogData {
   status: CatalogStatus;
+  /** Technical reason of the last failed load (shown on the error screen). */
+  error?: string;
   category: (id: string) => Category | undefined;
   /** Re-reads the catalog without showing the loading state (used after publish / edit / delete). */
   refresh: () => Promise<void>;
@@ -24,7 +26,7 @@ interface Ctx extends CatalogData {
 
 const CatalogContext = createContext<Ctx | null>(null);
 
-type State = CatalogData & { status: CatalogStatus };
+type State = CatalogData & { status: CatalogStatus; error?: string };
 
 const initialState = (initial?: CatalogData): State => {
   if (initial) return { ...initial, status: 'ready' };
@@ -40,9 +42,10 @@ export function CatalogProvider({ children, initial }: { children: ReactNode; in
     if (!isConfigured || initial) return;
     try {
       const data = await loadCatalog();
-      setState({ ...data, source: 'live', status: 'ready' });
-    } catch {
-      setState((s) => (s.prompts.length > 0 ? s : { ...s, status: 'error' }));
+      setState({ ...data, source: 'live', status: 'ready', error: undefined });
+    } catch (e) {
+      const reason = String((e as { message?: unknown } | null)?.message ?? e).slice(0, 200);
+      setState((s) => (s.prompts.length > 0 ? s : { ...s, status: 'error', error: reason }));
     }
   };
 

@@ -5,6 +5,7 @@ import { useApp } from '../app/AppProvider';
 import { useAuth } from '../app/AuthProvider';
 import { useCatalog } from '../app/CatalogProvider';
 import { CopyButton, ShareButton } from '../components/Actions';
+import Avatar from '../components/Avatar';
 import CatalogGate from '../components/CatalogGate';
 import { FormMessage } from '../components/Field';
 import PromptCard, { gridClass } from '../components/PromptCard';
@@ -90,11 +91,12 @@ function DetailBody() {
         {prompt.title && <h1 className="whitespace-pre-wrap text-2xl font-bold leading-[1.7]">{prompt.title}</h1>}
         {prompt.description && <p className="leading-8 text-muted">{prompt.description}</p>}
         <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
-          <div className="flex gap-1.5">
-            <dt>{t.author}:</dt>
-            <dd>
+          <div className="flex items-center gap-2">
+            <dt className="sr-only">{t.author}</dt>
+            <dd className="flex items-center gap-2">
+              <Avatar name={prompt.author} url={prompt.authorAvatarUrl} size={28} />
               {prompt.authorUsername ? (
-                <Link to={`/u/${prompt.authorUsername}`} className="text-accent2">{prompt.author}</Link>
+                <Link to={`/u/${prompt.authorUsername}`} className="font-medium text-accent2">{prompt.author}</Link>
               ) : (
                 prompt.author
               )}

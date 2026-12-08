@@ -17,6 +17,12 @@ export function fitWithin(width: number, height: number, max: number): { width: 
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
+/** Largest centred square inside a w×h picture. */
+export function squareCrop(w: number, h: number): { sx: number; sy: number; size: number } {
+  const size = Math.min(w, h);
+  return { sx: Math.floor((w - size) / 2), sy: Math.floor((h - size) / 2), size };
+}
+
 export interface CompressedImage {
   blob: Blob;
   width: number;
@@ -26,6 +32,16 @@ export interface CompressedImage {
 
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality: number) =>
   new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+
+async function encode(canvas: HTMLCanvasElement): Promise<Blob> {
+  let blob = await toBlob(canvas, 'image/webp', 0.82);
+  if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', 0.85);
+  if (blob && blob.size > 2.5 * 1024 * 1024) blob = (await toBlob(canvas, blob.type, 0.65)) ?? blob;
+  if (!blob) throw new Error('encoding failed');
+  return blob;
+}
+
+const extOf = (blob: Blob): string => (blob.type === 'image/webp' ? 'webp' : 'jpg');
 
 /** Resizes to at most MAX_SIDE and re-encodes as WebP (JPEG where WebP is unsupported) so uploads stay small. */
 export async function compressImage(file: File): Promise<CompressedImage> {
@@ -38,10 +54,22 @@ export async function compressImage(file: File): Promise<CompressedImage> {
   if (!ctx) throw new Error('canvas unavailable');
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
+  const blob = await encode(canvas);
+  return { blob, width, height, ext: extOf(blob) };
+}
 
-  let blob = await toBlob(canvas, 'image/webp', 0.82);
-  if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', 0.85);
-  if (blob && blob.size > 2.5 * 1024 * 1024) blob = (await toBlob(canvas, blob.type, 0.65)) ?? blob;
-  if (!blob) throw new Error('encoding failed');
-  return { blob, width, height, ext: blob.type === 'image/webp' ? 'webp' : 'jpg' };
+/** Centre-crops to a square and scales to at most `side` pixels: a small profile picture. */
+export async function compressAvatar(file: File, side = 512): Promise<CompressedImage> {
+  const bitmap = await createImageBitmap(file);
+  const { sx, sy, size } = squareCrop(bitmap.width, bitmap.height);
+  const out = Math.min(side, size);
+  const canvas = document.createElement('canvas');
+  canvas.width = out;
+  canvas.height = out;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas unavailable');
+  ctx.drawImage(bitmap, sx, sy, size, size, 0, 0, out, out);
+  bitmap.close();
+  const blob = await encode(canvas);
+  return { blob, width: out, height: out, ext: extOf(blob) };
 }

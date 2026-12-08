@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session, User } from '@supabase/supabase-js';
 import type { Profile } from '../data/types';
 import { authErrorCode } from '../lib/authErrors';
+import { uploadAvatar } from '../lib/avatar';
 import { isConfigured, siteUrl, supabase } from '../lib/supabase';
 
 export interface ProfileInput {
@@ -27,6 +28,7 @@ interface Ctx {
   sendReset: (email: string) => Promise<string | null>;
   setNewPassword: (password: string) => Promise<string | null>;
   saveProfile: (v: ProfileInput) => Promise<string | null>;
+  changeAvatar: (file: File) => Promise<string | null>;
 }
 
 const AuthContext = createContext<Ctx | null>(null);
@@ -143,8 +145,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   };
 
+  const changeAvatar: Ctx['changeAvatar'] = async (file) => {
+    if (!supabase || !userId) return 'disabled';
+    const r = await uploadAvatar(userId, file, profile?.avatar_path);
+    if ('error' in r) return r.error;
+    setProfile(r.profile);
+    return null;
+  };
+
   return (
-    <AuthContext.Provider value={{ enabled: isConfigured, loading, user, profile, recovery, isAdmin: profile?.role === 'admin', signUp, signIn, signOut, sendReset, setNewPassword, saveProfile }}>
+    <AuthContext.Provider value={{ enabled: isConfigured, loading, user, profile, recovery, isAdmin: profile?.role === 'admin', signUp, signIn, signOut, sendReset, setNewPassword, saveProfile, changeAvatar }}>
       {children}
     </AuthContext.Provider>
   );
