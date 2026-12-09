@@ -7,6 +7,7 @@ import { useCatalog } from '../app/CatalogProvider';
 import { CopyButton, ShareButton } from '../components/Actions';
 import Avatar from '../components/Avatar';
 import CatalogGate from '../components/CatalogGate';
+import CommentsSection from '../components/CommentsSection';
 import { FormMessage } from '../components/Field';
 import PromptCard, { gridClass } from '../components/PromptCard';
 import LikeSaveBar from '../components/LikeSaveBar';
@@ -160,6 +161,8 @@ function DetailBody() {
           <ReportPanel promptId={prompt.id} ownerId={prompt.userId} />
         </div>
       </section>
+
+      <CommentsSection prompt={prompt} />
 
       {related.length > 0 && (
         <section aria-labelledby="related" className="pt-4">

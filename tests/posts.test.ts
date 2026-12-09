@@ -251,3 +251,104 @@ test('follows migration: private relations, public counters, no self-follow', ()
   assert.ok(!/grant update[^;]*follower_count/.test(sql));
   assert.ok(sql.includes('with check (follower_id = auth.uid())'));
 });
+
+import { canDeleteComment, commentTotal } from '../src/lib/permissions.ts';
+import { rowToComment } from '../src/lib/rows.ts';
+import { commentSchema } from '../src/lib/validation.ts';
+
+test('canDeleteComment: author, post owner or admin only', () => {
+  const base = { commentUserId: 'c', postOwnerId: 'o', viewerId: null as string | null, isAdmin: false };
+  assert.equal(canDeleteComment(base), false); // guest
+  assert.equal(canDeleteComment({ ...base, viewerId: 'c' }), true); // author
+  assert.equal(canDeleteComment({ ...base, viewerId: 'o' }), true); // owner of the post
+  assert.equal(canDeleteComment({ ...base, viewerId: 'x' }), false); // someone else
+  assert.equal(canDeleteComment({ ...base, viewerId: 'x', isAdmin: true }), true); // admin
+  assert.equal(canDeleteComment({ ...base, viewerId: 'x', postOwnerId: undefined }), false);
+  assert.equal(canDeleteComment({ ...base, viewerId: undefined, isAdmin: true }), false); // admin flag without a session
+});
+
+test('commentTotal: exact while the list is complete, else the larger known total', () => {
+  assert.equal(commentTotal(0, 50, undefined), 0);
+  assert.equal(commentTotal(3, 50, 99), 3);
+  assert.equal(commentTotal(50, 50, 120), 120);
+  assert.equal(commentTotal(50, 50, undefined), 50);
+  assert.equal(commentTotal(50, 50, 10), 50);
+});
+
+test('rowToComment maps a row with author and avatar', () => {
+  const c = rowToComment({ id: 'c1', prompt_id: 'p1', user_id: 'u9', body: 'سلام', created_at: '2026-12-09T10:00:00+00:00', profiles: { username: 'ali', display_name: 'علی', avatar_path: 'u9/avatar-1.webp' } }, (p) => 'https://cdn/' + p);
+  assert.deepEqual(c, { id: 'c1', promptId: 'p1', userId: 'u9', body: 'سلام', createdAt: '2026-12-09T10:00:00+00:00', author: 'علی', authorUsername: 'ali', authorAvatarUrl: 'https://cdn/u9/avatar-1.webp' });
+  const bare = rowToComment({ id: 'c2', prompt_id: 'p', user_id: 'u', body: 'x', created_at: 't', profiles: null }, (p) => p);
+  assert.equal(bare.author, '—');
+  assert.equal(bare.authorAvatarUrl, undefined);
+});
+
+test('commentSchema', () => {
+  assert.equal(validate(commentSchema, { body: '  hi ' }).ok, true);
+  const r = validate(commentSchema, { body: '  hi ' });
+  assert.equal(r.ok && r.data.body, 'hi');
+  const empty = validate(commentSchema, { body: '   ' });
+  assert.equal(empty.ok, false);
+  if (!empty.ok) assert.deepEqual(empty.errors, { body: 'required' });
+  assert.equal(validate(commentSchema, { body: 'x'.repeat(500) }).ok, true);
+  const long = validate(commentSchema, { body: 'x'.repeat(501) });
+  assert.equal(long.ok, false);
+  if (!long.ok) assert.deepEqual(long.errors, { body: 'commentLong' });
+});
+
+test('comment limit error code', () => {
+  assert.equal(authErrorCode({ message: 'daily_comment_limit' }), 'comment_limit');
+});
+
+import { validate } from '../src/lib/validation.ts';
+
+function fakeDb2(mode: 'noComment' | 'neither') {
+  const calls: string[] = [];
+  const db = {
+    from: (table: string) => ({
+      select: (cols: string) => {
+        calls.push(`${table}|${cols}`);
+        let result: { data: unknown; error: unknown };
+        if (table === 'categories') result = { data: [], error: null };
+        else if (cols.includes('avatar_path') && mode === 'neither') result = { data: null, error: { message: 'column profiles_1.avatar_path does not exist' } };
+        else if (cols.includes('comment_count')) result = { data: null, error: { message: 'column prompts.comment_count does not exist' } };
+        else result = { data: [{ ...row, profiles: { username: 'zico', display_name: 'زیکو' } }], error: null };
+        const q = { order: () => q, limit: () => q, then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => Promise.resolve(result).then(ok, bad) };
+        return q;
+      },
+    }),
+    storage: { from: () => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: 'https://cdn/' + p } }) }) },
+  };
+  return { db, calls };
+}
+
+test('loadCatalogWith: survives a database without the comment counter (and without avatars)', async () => {
+  const a = fakeDb2('noComment');
+  const c1 = await loadCatalogWith(a.db);
+  assert.equal(c1.prompts.length, 1);
+  assert.equal(c1.prompts[0].commentCount, 0);
+  assert.equal(a.calls.filter((x) => x.startsWith('prompts|')).length, 2);
+
+  const b = fakeDb2('neither');
+  const c2 = await loadCatalogWith(b.db);
+  assert.equal(c2.prompts.length, 1);
+  assert.equal(b.calls.filter((x) => x.startsWith('prompts|')).length, 3, 'avatar fails, comment fails, plain succeeds');
+  const last = b.calls[b.calls.length - 1];
+  assert.ok(!last.includes('avatar_path') && !last.includes('comment_count'));
+});
+
+test('comments migration: public read, own write, owner/admin delete, counter + daily limit', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/0007_comments.sql', import.meta.url), 'utf8');
+  assert.equal((sql.match(/create policy/g) || []).length, 3);
+  assert.ok(sql.includes('alter table public.comments enable row level security'));
+  assert.match(sql, /char_length\(btrim\(body\)\) between 1 and 500/);
+  assert.ok(sql.includes('with check (user_id = auth.uid())'));
+  assert.ok(sql.includes('public.is_admin()') && sql.includes('p.user_id = auth.uid()'));
+  assert.ok(sql.includes('create trigger comments_sync_count') && sql.includes('create trigger comments_daily_limit'));
+  assert.ok(!/grant update/.test(sql), 'comments cannot be edited');
+  assert.match(sql, /grant insert \(prompt_id, user_id, body\) on public\.comments/);
+  // the explicit hint in comments.ts names the constraint Postgres derives from the inline reference
+  const src = readFileSync(new URL('../src/lib/comments.ts', import.meta.url), 'utf8');
+  assert.ok(src.includes('profiles!comments_user_id_fkey('));
+  assert.match(sql, /user_id\s+uuid not null references public\.profiles \(id\)/);
+});

@@ -31,11 +31,14 @@ export default function PromptCard({ prompt }: { prompt: Prompt }) {
             {prompt.model}
           </span>
         </div>
-        {(prompt.title || (source === 'live' && likes > 0)) && (
+        {(prompt.title || (source === 'live' && (likes > 0 || (prompt.commentCount ?? 0) > 0))) && (
           <div className="flex items-start justify-between gap-2 p-3 text-sm leading-7">
             <p className="line-clamp-2 min-w-0">{prompt.title}</p>
-            {source === 'live' && likes > 0 && (
-              <span className="shrink-0 text-muted" aria-label={t.like}>♥ {new Intl.NumberFormat('fa-IR').format(likes)}</span>
+            {source === 'live' && (likes > 0 || (prompt.commentCount ?? 0) > 0) && (
+              <span className="flex shrink-0 gap-2 text-muted">
+                {likes > 0 && <span aria-label={t.like}>♥ {new Intl.NumberFormat('fa-IR').format(likes)}</span>}
+                {(prompt.commentCount ?? 0) > 0 && <span aria-label={t.comments}>💬 {new Intl.NumberFormat('fa-IR').format(prompt.commentCount ?? 0)}</span>}
+              </span>
             )}
           </div>
         )}

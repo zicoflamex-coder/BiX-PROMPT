@@ -5,12 +5,12 @@ export type ErrorCode =
   | 'required' | 'emailInvalid' | 'passwordShort' | 'passwordLong'
   | 'usernameInvalid' | 'nameTooLong' | 'bioTooLong' | 'urlInvalid' | 'handleInvalid'
   | 'bodyShort' | 'bodyLong' | 'captionLong' | 'modelInvalid'
-  | 'imageRequired' | 'imageType' | 'imageSize' | 'detailsLong';
+  | 'imageRequired' | 'imageType' | 'imageSize' | 'detailsLong' | 'commentLong';
 
 const CODES = new Set<string>([
   'required', 'emailInvalid', 'passwordShort', 'passwordLong',
   'usernameInvalid', 'nameTooLong', 'bioTooLong', 'urlInvalid', 'handleInvalid',
-  'bodyShort', 'bodyLong', 'captionLong', 'modelInvalid', 'imageRequired', 'imageType', 'imageSize', 'detailsLong',
+  'bodyShort', 'bodyLong', 'captionLong', 'modelInvalid', 'imageRequired', 'imageType', 'imageSize', 'detailsLong', 'commentLong',
 ]);
 
 const USERNAME = /^[a-z0-9_]{3,20}$/;
@@ -52,6 +52,10 @@ export const postSchema = z.object({
 export const reportSchema = z.object({
   reason: z.enum(REPORT_REASONS),
   details: z.string().trim().max(500, 'detailsLong'),
+});
+
+export const commentSchema = z.object({
+  body: z.string().trim().min(1, 'required').max(500, 'commentLong'),
 });
 
 export type Validation<S extends z.ZodTypeAny> =

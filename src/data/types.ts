@@ -28,6 +28,7 @@ export interface Prompt {
   imageHeight?: number;
   likeCount?: number;
   authorAvatarUrl?: string;
+  commentCount?: number;
 }
 
 /** Row of public.profiles (snake_case, as returned by the database). */
@@ -57,4 +58,15 @@ export interface Report {
   details: string;
   status: ReportStatus;
   createdAt: string;
+}
+
+export interface Comment {
+  id: string;
+  promptId: string;
+  userId: string;
+  body: string;
+  createdAt: string;
+  author: string;
+  authorUsername?: string;
+  authorAvatarUrl?: string;
 }

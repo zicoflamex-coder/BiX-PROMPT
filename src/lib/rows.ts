@@ -1,4 +1,4 @@
-import type { Prompt, Report, ReportStatus } from '../data/types.ts';
+import type { Comment, Prompt, Report, ReportStatus } from '../data/types.ts';
 import { parseCaption } from './caption.ts';
 
 interface Author {
@@ -20,6 +20,7 @@ export interface DbPromptRow {
   image_width: number | null;
   image_height: number | null;
   like_count?: number | null;
+  comment_count?: number | null;
   created_at: string;
   profiles?: Author | Author[] | null;
 }
@@ -47,6 +48,7 @@ export function rowToPrompt(row: DbPromptRow, imageUrl: (path: string) => string
     imageWidth: row.image_width ?? undefined,
     imageHeight: row.image_height ?? undefined,
     likeCount: row.like_count ?? 0,
+    commentCount: row.comment_count ?? 0,
   };
 }
 
@@ -72,5 +74,28 @@ export function rowToReport(row: DbReportRow): Report {
     details: row.details ?? '',
     status: (STATUSES.includes(row.status) ? row.status : 'open') as ReportStatus,
     createdAt: row.created_at,
+  };
+}
+
+export interface DbCommentRow {
+  id: string;
+  prompt_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+  profiles?: Author | Author[] | null;
+}
+
+export function rowToComment(row: DbCommentRow, imageUrl: (path: string) => string): Comment {
+  const who = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+  return {
+    id: row.id,
+    promptId: row.prompt_id,
+    userId: row.user_id,
+    body: row.body,
+    createdAt: row.created_at,
+    author: who?.display_name ?? '—',
+    authorUsername: who?.username,
+    authorAvatarUrl: who?.avatar_path ? imageUrl(who.avatar_path) : undefined,
   };
 }
