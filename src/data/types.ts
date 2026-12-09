@@ -41,6 +41,8 @@ export interface Profile {
   instagram: string | null;
   role?: string;
   avatar_path?: string | null;
+  follower_count?: number;
+  following_count?: number;
   created_at: string;
 }
 

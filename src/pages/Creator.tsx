@@ -1,39 +1,38 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { SearchX } from 'lucide-react';
 import { useApp } from '../app/AppProvider';
 import { useAuth } from '../app/AuthProvider';
 import { useCatalog } from '../app/CatalogProvider';
+import { ShareButton } from '../components/Actions';
 import { AuthDisabled } from '../components/AuthShell';
-import Avatar from '../components/Avatar';
-import PostGrid from '../components/PostGrid';
-import { EmptyState, GlassCard } from '../components/ui/Glass';
+import FollowButton from '../components/FollowButton';
+import ProfileView from '../components/ProfileView';
+import { EmptyState } from '../components/ui/Glass';
 import type { Profile } from '../data/types';
 import { storedImageUrl } from '../lib/avatar';
-import { formatDate } from '../lib/format';
-import { supabase } from '../lib/supabase';
+import { siteUrl, supabase } from '../lib/supabase';
 
 type State = { status: 'loading' } | { status: 'missing' } | { status: 'error' } | { status: 'ok'; profile: Profile };
 
-// Stored values were validated twice (form and database), but links are re-checked before rendering anyway.
-const safeUrl = (u: string | null): string | null => (u && /^https?:\/\//i.test(u) ? u : null);
-const safeHandle = (h: string | null): string | null => (h && /^[A-Za-z0-9_.]{1,32}$/.test(h) ? h : null);
-
 export default function Creator() {
   const { username } = useParams();
-  const { t, lang } = useApp();
-  const { enabled } = useAuth();
+  const { t } = useApp();
+  const { enabled, user } = useAuth();
   const catalog = useCatalog();
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!supabase || !username) return;
     let active = true;
-    setState({ status: 'loading' });
+    const wanted = username.toLowerCase();
+    // Keep showing the same profile while counters are re-read; show the loader only for a different one.
+    setState((s) => (s.status === 'ok' && s.profile.username === wanted ? s : { status: 'loading' }));
     supabase
       .from('profiles')
       .select('*')
-      .eq('username', username.toLowerCase())
+      .eq('username', wanted)
       .maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
@@ -43,7 +42,7 @@ export default function Creator() {
     return () => {
       active = false;
     };
-  }, [username]);
+  }, [username, reloadKey]);
 
   if (!enabled) return <AuthDisabled />;
   if (state.status === 'loading') return <p className="text-center text-muted">{t.loading}</p>;
@@ -60,38 +59,25 @@ export default function Creator() {
   }
 
   const p = state.profile;
-  const website = safeUrl(p.website);
-  const telegram = safeHandle(p.telegram);
-  const instagram = safeHandle(p.instagram);
   const posts = catalog.prompts.filter((x) => x.userId === p.id);
-  const linkClass = 'glass glass-ctrl inline-flex min-h-10 items-center px-4 text-sm';
+  const isMe = user?.id === p.id;
 
   return (
-    <div className="mx-auto max-w-md space-y-5">
-      <GlassCard className="space-y-4 p-6">
-        <div className="flex items-center gap-4">
-          <Avatar name={p.display_name} url={p.avatar_path ? storedImageUrl(p.avatar_path) : null} size={64} />
-          <div>
-            <h1 className="text-2xl font-bold">{p.display_name}</h1>
-            <p className="text-muted" dir="ltr">@{p.username}</p>
-          </div>
-        </div>
-        {p.bio && <p className="whitespace-pre-wrap leading-8">{p.bio}</p>}
-        <ul className="flex flex-wrap gap-2">
-          {website && <li><a className={linkClass} href={website} target="_blank" rel="noopener noreferrer">{t.website}</a></li>}
-          {telegram && <li><a className={linkClass} href={`https://t.me/${telegram}`} target="_blank" rel="noopener noreferrer">{t.telegram}</a></li>}
-          {instagram && <li><a className={linkClass} href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener noreferrer">{t.instagram}</a></li>}
-        </ul>
-        <p className="text-sm text-muted">
-          {new Intl.NumberFormat('fa-IR').format(posts.length)} {t.postsLabel} · {t.memberSince}: {formatDate(p.created_at.slice(0, 10), lang)}
-        </p>
-      </GlassCard>
-      {posts.length > 0 && (
-        <section aria-labelledby="posts">
-          <h2 id="posts" className="mb-3 text-xl font-bold">{t.postsOf}</h2>
-          <PostGrid prompts={posts} />
-        </section>
-      )}
-    </div>
+    <ProfileView
+      profile={p}
+      avatarUrl={p.avatar_path ? storedImageUrl(p.avatar_path) : null}
+      postsCount={posts.length}
+      actions={
+        <>
+          {isMe ? (
+            <Link to="/account" className="btn glass glass-ctrl">{t.editProfile}</Link>
+          ) : (
+            <FollowButton profileId={p.id} onChanged={() => setReloadKey((k) => k + 1)} />
+          )}
+          <ShareButton title={p.display_name} url={`${siteUrl()}#/u/${p.username}`} iconOnly />
+        </>
+      }
+      tabs={[{ id: 'posts', label: t.postsOf, prompts: posts, emptyTitle: t.noPostsTitle, emptyText: '' }]}
+    />
   );
 }

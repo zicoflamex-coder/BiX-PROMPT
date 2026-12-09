@@ -225,3 +225,29 @@ test('avatar migration constrains the path to the owner folder', () => {
   assert.match(sql, /avatar_path like id::text \|\| '\/%'/);
   assert.match(sql, /grant update \(avatar_path\) on public\.profiles to authenticated/);
 });
+
+import { formatCount } from '../src/lib/format.ts';
+
+test('formatCount: compact counters', () => {
+  assert.equal(formatCount(0, 'en'), '0');
+  assert.equal(formatCount(999, 'en'), '999');
+  assert.equal(formatCount(1200, 'en'), '1.2K');
+  assert.equal(formatCount(15000, 'en'), '15K');
+  assert.equal(formatCount(2_500_000, 'en'), '2.5M');
+  assert.equal(formatCount(-5, 'en'), '0');
+  assert.match(formatCount(7, 'fa'), /^[۰-۹]+$/);
+  assert.match(formatCount(1200, 'fa'), /هزار/);
+});
+
+test('follows migration: private relations, public counters, no self-follow', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/0006_follows.sql', import.meta.url), 'utf8');
+  assert.match(sql, /check \(follower_id <> followee_id\)/);
+  assert.match(sql, /primary key \(follower_id, followee_id\)/);
+  assert.equal((sql.match(/create policy/g) || []).length, 3);
+  assert.ok(sql.includes('alter table public.follows enable row level security'));
+  assert.ok(sql.includes('create trigger follows_sync_counts'));
+  assert.ok(sql.includes('drop trigger profiles_set_updated_at'));
+  // users must not be able to write the counters or choose someone else as the follower
+  assert.ok(!/grant update[^;]*follower_count/.test(sql));
+  assert.ok(sql.includes('with check (follower_id = auth.uid())'));
+});

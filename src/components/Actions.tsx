@@ -31,11 +31,11 @@ export function CopyButton({ text }: { text: string }) {
   );
 }
 
-export function ShareButton({ title }: { title: string }) {
+export function ShareButton({ title, url: target, iconOnly }: { title: string; url?: string; iconOnly?: boolean }) {
   const { t } = useApp();
   const [status, flash] = useStatus();
   const onClick = async () => {
-    const url = window.location.href;
+    const url = target ?? window.location.href;
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title, url });
@@ -47,9 +47,11 @@ export function ShareButton({ title }: { title: string }) {
     flash((await copyText(url)) ? 'ok' : 'fail');
   };
   return (
-    <GlassButton onClick={onClick}>
+    <GlassButton onClick={onClick} icon={iconOnly} aria-label={iconOnly ? t.share : undefined}>
       {status === 'ok' ? <Check size={18} /> : <Share2 size={18} />}
-      <span aria-live="polite">{status === 'ok' ? t.linkCopied : status === 'fail' ? t.copyFailed : t.share}</span>
+      <span aria-live="polite" className={iconOnly ? 'sr-only' : undefined}>
+        {status === 'ok' ? t.linkCopied : status === 'fail' ? t.copyFailed : t.share}
+      </span>
     </GlassButton>
   );
 }

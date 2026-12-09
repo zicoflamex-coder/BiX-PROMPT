@@ -11,22 +11,26 @@ type Table = 'likes' | 'saves';
 interface Ctx {
   liked: ReadonlySet<string>;
   saved: ReadonlySet<string>;
+  /** Ids of the profiles this user follows. */
+  following: ReadonlySet<string>;
   /** Public counter of a post including this user's not-yet-synced changes. */
   likeCount: (p: Prompt) => number;
   /** Each toggle resolves to null on success or an error code; the UI updates immediately and rolls back on failure. */
   toggleLike: (promptId: string) => Promise<string | null>;
   toggleSave: (promptId: string) => Promise<string | null>;
+  toggleFollow: (profileId: string) => Promise<string | null>;
 }
 
 const EngagementContext = createContext<Ctx | null>(null);
 
 /** `initial` is a test seam: it skips the network and starts from the given sets. */
-export function EngagementProvider({ children, initial }: { children: ReactNode; initial?: { liked?: string[]; saved?: string[] } }) {
+export function EngagementProvider({ children, initial }: { children: ReactNode; initial?: { liked?: string[]; saved?: string[]; following?: string[] } }) {
   const { user } = useAuth();
   const { prompts } = useCatalog();
   const userId = user?.id ?? null;
   const [liked, setLiked] = useState<Set<string>>(() => new Set(initial?.liked));
   const [saved, setSaved] = useState<Set<string>>(() => new Set(initial?.saved));
+  const [following, setFollowing] = useState<Set<string>>(() => new Set(initial?.following));
   const [delta, setDelta] = useState<Record<string, number>>({});
   const pending = useRef<Set<string>>(new Set());
 
@@ -40,12 +44,18 @@ export function EngagementProvider({ children, initial }: { children: ReactNode;
     if (!supabase || !userId) {
       setLiked(new Set());
       setSaved(new Set());
+      setFollowing(new Set());
       return;
     }
     let active = true;
     const read = (table: Table) => supabase!.from(table).select('prompt_id').eq('user_id', userId);
-    void Promise.all([read('likes'), read('saves')]).then(([l, s]) => {
+    void Promise.all([
+      read('likes'),
+      read('saves'),
+      supabase!.from('follows').select('followee_id').eq('follower_id', userId),
+    ]).then(([l, s, f]) => {
       if (!active) return;
+      setFollowing(new Set((f.data ?? []).map((r: { followee_id: string }) => r.followee_id)));
       setLiked(new Set((l.data ?? []).map((r: { prompt_id: string }) => r.prompt_id)));
       setSaved(new Set((s.data ?? []).map((r: { prompt_id: string }) => r.prompt_id)));
     });
@@ -83,9 +93,31 @@ export function EngagementProvider({ children, initial }: { children: ReactNode;
     }
   };
 
+  const toggleFollow = async (profileId: string): Promise<string | null> => {
+    if (!supabase || !userId) return 'disabled';
+    if (profileId === userId) return 'forbidden';
+    const key = `follows:${profileId}`;
+    if (pending.current.has(key)) return null;
+    pending.current.add(key);
+    const had = following.has(profileId);
+    setFollowing((prev) => toggled(prev, profileId));
+    try {
+      const { error } = had
+        ? await supabase.from('follows').delete().eq('follower_id', userId).eq('followee_id', profileId)
+        : await supabase.from('follows').insert({ follower_id: userId, followee_id: profileId });
+      if (!error || (!had && error.code === '23505')) return null;
+      setFollowing((prev) => toggled(prev, profileId));
+      return authErrorCode(error);
+    } finally {
+      pending.current.delete(key);
+    }
+  };
+
   const value: Ctx = {
     liked,
     saved,
+    following,
+    toggleFollow,
     likeCount: (p) => displayCount(p.likeCount, delta[p.id]),
     toggleLike: (id) => toggle('likes', id),
     toggleSave: (id) => toggle('saves', id),

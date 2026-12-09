@@ -29,6 +29,8 @@ interface Ctx {
   setNewPassword: (password: string) => Promise<string | null>;
   saveProfile: (v: ProfileInput) => Promise<string | null>;
   changeAvatar: (file: File) => Promise<string | null>;
+  /** Re-reads the own profile row (e.g. to pick up fresh follower counters). */
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<Ctx | null>(null);
@@ -153,8 +155,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   };
 
+  const refreshProfile: Ctx['refreshProfile'] = async () => {
+    if (!supabase || !userId) return;
+    const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    if (data) setProfile(data as Profile);
+  };
+
   return (
-    <AuthContext.Provider value={{ enabled: isConfigured, loading, user, profile, recovery, isAdmin: profile?.role === 'admin', signUp, signIn, signOut, sendReset, setNewPassword, saveProfile, changeAvatar }}>
+    <AuthContext.Provider value={{ enabled: isConfigured, loading, user, profile, recovery, isAdmin: profile?.role === 'admin', signUp, signIn, signOut, sendReset, setNewPassword, saveProfile, changeAvatar, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );
